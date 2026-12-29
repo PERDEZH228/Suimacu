@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Шуичи и Каэде — Саймацу 2D Игра</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #141221;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #fff;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 720px;
+    margin: 0 auto;
+    background: #1c182e;
+    position: relative;
+  }
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: rgba(20, 17, 36, 0.95);
+    border-bottom: 1px solid rgba(255, 192, 224, 0.25);
+    z-index: 10;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .love-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    max-width: 210px;
+  }
+  .love-bar-bg {
+    flex: 1;
+    height: 12px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 143, 199, 0.45);
+  }
+  .love-bar-fill {
+    height: 100%;
+    width: 35%;
+    background: linear-gradient(90deg, #ff7eb3, #ff4d94, #ffd166);
+    transition: width 0.35s ease;
+  }
+  .hud-btns {
+    display: flex;
+    gap: 6px;
+  }
+  .pill-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    border-radius: 99px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.1s, background 0.2s;
+  }
+  .pill-btn:active {
+    transform: scale(0.94);
+  }
+  .pill-btn.active {
+    background: linear-gradient(135deg, #ff6b9d, #9b5de5);
+    border-color: #ffd6e7;
+  }
+
+  .stage-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    min-height: 220px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #231938;
+  }
+  svg#sceneSvg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .bubble {
+    position: absolute;
+    max-width: 45%;
+    background: rgba(255, 255, 255, 0.96);
+    color: #241b35;
+    padding: 7px 11px;
+    border-radius: 14px;
+    font-size: 12px;
+    line-height: 1.28;
+    font-weight: 600;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    z-index: 6;
+  }
+  .bubble::after {
+    content: "";
+    position: absolute;
+    bottom: -6px;
+    width: 12px;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.96);
+    transform: rotate(45deg);
+  }
+  #bubbleShuichi {
+    left: 4%;
+    top: 4%;
+    border: 2px solid #5c7cfa;
+  }
+  #bubbleShuichi::after {
+    left: 24px;
+    border-right: 2px solid #5c7cfa;
+    border-bottom: 2px solid #5c7cfa;
+  }
+  #bubbleKaede {
+    right: 4%;
+    top: 4%;
+    border: 2px solid #ff70a6;
+  }
+  #bubbleKaede::after {
+    right: 24px;
+    border-right: 2px solid #ff70a6;
+    border-bottom: 2px solid #ff70a6;
+  }
+  .speaker-tag {
+    display: block;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+    opacity: 0.8;
+  }
+
+  #miniPanel {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 95%;
+    max-width: 520px;
+    background: rgba(22, 18, 40, 0.9);
+    border: 1px solid rgba(255, 182, 217, 0.35);
+    border-radius: 14px;
+    padding: 6px 8px;
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .mini-title {
+    font-size: 11px;
+    color: #ffd6e7;
+    font-weight: 600;
+    text-align: center;
+  }
+  .piano-keys {
+    display: flex;
+    gap: 4px;
+    width: 100%;
+    justify-content: center;
+  }
+  .pkey {
+    flex: 1;
+    max-width: 54px;
+    height: 44px;
+    background: linear-gradient(180deg, #ffffff 0%, #f1e8f8 100%);
+    color: #2b2140;
+    border: 1px solid #c7b8ea;
+    border-radius: 0 0 8px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 4px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #9f8ec7;
+    transition: transform 0.06s, background 0.1s;
+  }
+  .pkey:active, .pkey.lit {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 #9f8ec7;
+    background: #ffd1e6;
+  }
+
+  .clue-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .clue-btn {
+    background: rgba(92, 124, 250, 0.28);
+    border: 1px solid #748ffc;
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .clue-btn.found {
+    background: rgba(64, 192, 87, 0.35);
+    border-color: #69db7c;
+  }
+
+  .controls {
+    background: rgba(18, 15, 33, 0.98);
+    border-top: 1px solid rgba(255, 192, 224, 0.25);
+    padding: 8px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    z-index: 10;
+    flex-shrink: 0;
+  }
+  .scene-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .tab-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #e2dcf5;
+    padding: 7px 4px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #ff70a6, #7048e8);
+    border-color: #ffd6e7;
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(255, 112, 166, 0.35);
+  }
+  .action-row {
+    display: flex;
+    gap: 8px;
+  }
+  .act-btn {
+    flex: 1;
+    padding: 9px 10px;
+    border-radius: 12px;
+    border: none;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    background: linear-gradient(135deg, #4c6ef5, #7950f2);
+    box-shadow: 0 3px 10px rgba(76, 110, 245, 0.3);
+  }
+  .act-btn.pink {
+    background: linear-gradient(135deg, #f06595, #ff8787);
+    box-shadow: 0 3px 10px rgba(240, 101, 149, 0.3);
+  }
+  .act-btn:active {
+    transform: scale(0.97);
+  }
+
+  @keyframes bob {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.3; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.15); }
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(0.8); }
+    100% { opacity: 0; transform: translateY(-90px) scale(1.35); }
+  }
+  .chibi-bob {
+    animation: bob 2.4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center bottom;
+  }
+  .chibi-bob-delay {
+    animation: bob 2.4s ease-in-out 1.2s infinite;
+    transform-box: fill-box;
+    transform-origin: center bottom;
+  }
+  .star-twinkle {
+    animation: twinkle 2s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .particle {
+    position: absolute;
+    pointer-events: none;
+    font-size: 20px;
+    animation: floatUp 1.4s ease-out forwards;
+    z-index: 9;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Top HUD -->
+  <div class="hud">
+    <div class="love-box">
+      <span style="font-size:16px;">💖</span>
+      <div class="love-bar-bg">
+        <div class="love-bar-fill" id="loveFill"></div>
+      </div>
+      <span id="lovePct" style="font-size:12px;font-weight:700;min-width:34px;">35%</span>
+    </div>
+    <div class="hud-btns">
+      <button class="pill-btn active" id="btnHat" onclick="toggleHat()">🧢 Кепка: ВКЛ</button>
+      <button class="pill-btn" id="btnMusic" onclick="toggleClairDeLune()">🎵 Clair de Lune</button>
+    </div>
+  </div>
+
+  <!-- Stage -->
+  <div class="stage-wrap" id="stageWrap">
+    <!-- Dialogue Bubbles -->
+    <div class="bubble" id="bubbleShuichi">
+      <span class="speaker-tag" style="color:#3b5bdb;">Шуичи</span>
+      <span id="textShuichi">Каэде, твоя музыка всегда успокаивает...</span>
+    </div>
+    <div class="bubble" id="bubbleKaede">
+      <span class="speaker-tag" style="color:#d6336c;">Каэде</span>
+      <span id="textKaede">Давай сыграем «Clair de Lune» вместе!</span>
+    </div>
+
+    <!-- Vector SVG Scene -->
+    <svg id="sceneSvg" viewBox="0 0 640 460" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id="bgPiano" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3b2854"/>
+          <stop offset="55%" stop-color="#6d467b"/>
+          <stop offset="100%" stop-color="#2c1d3d"/>
+        </linearGradient>
+        <linearGradient id="bgMystery" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#19233c"/>
+          <stop offset="60%" stop-color="#28385e"/>
+          <stop offset="100%" stop-color="#141b2e"/>
+        </linearGradient>
+        <linearGradient id="bgRoof" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0b1026"/>
+          <stop offset="65%" stop-color="#1d2b53"/>
+          <stop offset="100%" stop-color="#3a2d5c"/>
+        </linearGradient>
+        <linearGradient id="bgLove" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ff758f"/>
+          <stop offset="50%" stop-color="#ff8fa3"/>
+          <stop offset="100%" stop-color="#ffc2d1"/>
+        </linearGradient>
+        <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fff9db" stop-opacity="0.95"/>
+          <stop offset="55%" stop-color="#fff3bf" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#fff3bf" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="pianoWood" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2b2638"/>
+          <stop offset="100%" stop-color="#14111c"/>
+        </linearGradient>
+      </defs>
+
+      <!-- BACKGROUND LAYER -->
+      <g id="layerBg"></g>
+
+      <!-- CHARACTERS LAYER -->
+      <!-- SHUICHI SAIHARA (Left) -->
+      <g id="charShuichi" transform="translate(195, 250) scale(1.38)" style="cursor:pointer;" onclick="pokeShuichi()">
+        <g class="chibi-bob">
+          <ellipse cx="0" cy="84" rx="46" ry="11" fill="rgba(0,0,0,0.35)"/>
+          <rect x="-19" y="42" width="14" height="38" rx="6" fill="#1e2230"/>
+          <rect x="5" y="42" width="14" height="38" rx="6" fill="#1e2230"/>
+          <ellipse cx="-12" cy="80" rx="11" ry="5.5" fill="#11131c"/>
+          <ellipse cx="12" cy="80" rx="11" ry="5.5" fill="#11131c"/>
+          <path d="M -30 5 L 30 5 L 35 54 L -35 54 Z" fill="#23283b" stroke="#121521" stroke-width="2"/>
+          <polygon points="-9,5 9,5 0,23" fill="#f8f9fa"/>
+          <polygon points="-3.5,12 3.5,12 4.5,35 0,39 -4.5,35" fill="#181b26"/>
+          <line x1="-23" y1="10" x2="-26" y2="51" stroke="#748ffc" stroke-width="1.8" stroke-dasharray="3,3"/>
+          <line x1="23" y1="10" x2="26" y2="51" stroke="#748ffc" stroke-width="1.8" stroke-dasharray="3,3"/>
+          <circle cx="-6" cy="28" r="2.2" fill="#adb5bd"/>
+          <circle cx="-6" cy="39" r="2.2" fill="#adb5bd"/>
+          <g id="shuichiArms">
+            <path d="M -30 10 Q -44 28 -32 43" stroke="#23283b" stroke-width="12" stroke-linecap="round" fill="none"/>
+            <circle cx="-32" cy="44" r="6.5" fill="#ffe3d8"/>
+            <path d="M 30 10 Q 44 28 32 43" stroke="#23283b" stroke-width="12" stroke-linecap="round" fill="none"/>
+            <circle cx="32" cy="44" r="6.5" fill="#ffe3d8"/>
+          </g>
+
+          <!-- Head with unified hair silhouette -->
+          <g id="shuichiHead" transform="translate(0, -34)">
+            <!-- Unified Back Hair -->
+            <path d="M -41 -8 C -44 -42, 44 -42, 41 -8 C 43 16, 32 28, 0 28 C -32 28, -43 16, -41 -8 Z" fill="#22283d"/>
+            <!-- Ahoge (connected seamlessly into crown) -->
+            <path id="shuichiAhoge" d="M -3 -34 Q 8 -58 23 -44 Q 9 -44 3 -33 Z" fill="#22283d"/>
+            <!-- Face -->
+            <path d="M -36 -8 C -36 -33, 36 -33, 36 -8 C 36 18, 21 28, 0 28 C -21 28, -36 18, -36 -8 Z" fill="#ffe8de"/>
+            <!-- Blush -->
+            <ellipse id="shuichiBlushL" cx="-21" cy="7" rx="7.5" ry="3.8" fill="#ff8787" opacity="0.45"/>
+            <ellipse id="shuichiBlushR" cx="21" cy="7" rx="7.5" ry="3.8" fill="#ff8787" opacity="0.45"/>
+            <!-- Eyes -->
+            <g id="shuichiEyes">
+              <ellipse cx="-14" cy="-1" rx="7" ry="8" fill="#2b2d42"/>
+              <ellipse cx="-14" cy="0" rx="5.3" ry="6.3" fill="#8d99ae"/>
+              <circle cx="-16" cy="-3" r="2.4" fill="#ffffff"/>
+              <ellipse cx="14" cy="-1" rx="7" ry="8" fill="#2b2d42"/>
+              <ellipse cx="14" cy="0" rx="5.3" ry="6.3" fill="#8d99ae"/>
+              <circle cx="12" cy="-3" r="2.4" fill="#ffffff"/>
+            </g>
+            <!-- Eyebrows -->
+            <path d="M -22 -12 Q -14 -15 -8 -11" stroke="#1f2538" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+            <path d="M 8 -11 Q 14 -15 22 -12" stroke="#1f2538" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+            <!-- Mouth -->
+            <path id="shuichiMouth" d="M -5 14 Q 0 18 5 14" stroke="#b56576" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+            <!-- Unified Front Hair & Side Strands (same color, flush with head contour) -->
+            <path d="M -41 -8 C -42 -39, 42 -39, 41 -8 C 41 4, 38 14, 34 19 C 35 6, 33 -5, 29 -13 C 23 -19, 16 -10, 8 -20 C 0 -8, -10 -20, -18 -10 C -24 -18, -29 -13, -34 19 C -38 14, -41 4, -41 -8 Z" fill="#22283d"/>
+            <!-- Detective Cap (Toggleable, fits snugly over crown without protruding) -->
+            <g id="shuichiCap">
+              <path d="M -41 -16 C -40 -43, 40 -43, 41 -16 Z" fill="#181c2b" stroke="#0f111a" stroke-width="1.5"/>
+              <path d="M -39 -20 Q 0 -15 39 -20" stroke="#748ffc" stroke-width="2.8" fill="none"/>
+              <path d="M -38 -17 Q 2 -9 40 -15 Q 20 -22 -38 -17 Z" fill="#10131f"/>
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <!-- KAEDE AKAMATSU (Right) -->
+      <g id="charKaede" transform="translate(445, 250) scale(1.38)" style="cursor:pointer;" onclick="pokeKaede()">
+        <g class="chibi-bob-delay">
+          <ellipse cx="0" cy="84" rx="46" ry="11" fill="rgba(0,0,0,0.35)"/>
+          <!-- Back Hair (Behind body/shoulders, same warm blonde tone) -->
+          <path d="M -41 -36 C -48 8, -45 55, -34 70 L 34 70 C 45 55, 48 8, 41 -36 Z" fill="#f7cf86"/>
+          <rect x="-18" y="45" width="13" height="35" rx="5" fill="#ffe8de"/>
+          <rect x="5" y="45" width="13" height="35" rx="5" fill="#ffe8de"/>
+          <rect x="-18" y="58" width="13" height="22" rx="3" fill="#2b2638"/>
+          <rect x="5" y="58" width="13" height="22" rx="3" fill="#2b2638"/>
+          <ellipse cx="-11.5" cy="80" rx="11" ry="5.5" fill="#d6336c"/>
+          <ellipse cx="11.5" cy="80" rx="11" ry="5.5" fill="#d6336c"/>
+          <path d="M -25 32 L 25 32 L 34 55 L -34 55 Z" fill="#a61e4d"/>
+          <line x1="-12" y1="32" x2="-15" y2="55" stroke="#701334" stroke-width="2"/>
+          <line x1="0" y1="32" x2="0" y2="55" stroke="#701334" stroke-width="2"/>
+          <line x1="12" y1="32" x2="15" y2="55" stroke="#701334" stroke-width="2"/>
+          <path d="M -25 4 L 25 4 L 27 36 L -27 36 Z" fill="#fff3e6" stroke="#e6ccb2" stroke-width="1.5"/>
+          <polygon points="-9,4 9,4 0,18" fill="#ffffff"/>
+          <polygon points="-4.5,10 4.5,10 6.5,32 0,37 -6.5,32" fill="#f06595"/>
+          <circle cx="0" cy="24" r="2.2" fill="#fff"/>
+          <line x1="-19" y1="5" x2="-19" y2="34" stroke="#5c3a21" stroke-width="4.2" stroke-linecap="round"/>
+          <line x1="19" y1="5" x2="19" y2="34" stroke="#5c3a21" stroke-width="4.2" stroke-linecap="round"/>
+          <g id="kaedeArms">
+            <path d="M -25 10 Q -42 26 -30 41" stroke="#ffe8de" stroke-width="10.5" stroke-linecap="round" fill="none"/>
+            <path d="M 25 10 Q 42 26 30 41" stroke="#ffe8de" stroke-width="10.5" stroke-linecap="round" fill="none"/>
+          </g>
+
+          <!-- Head with unified hair silhouette -->
+          <g id="kaedeHead" transform="translate(0, -34)">
+            <!-- Ahoge connected seamlessly into crown -->
+            <path d="M 2 -34 Q -10 -58 -23 -44 Q -9 -44 -3 -33 Z" fill="#f7cf86"/>
+            <!-- Face -->
+            <path d="M -36 -8 C -36 -33, 36 -33, 36 -8 C 36 18, 21 28, 0 28 C -21 28, -36 18, -36 -8 Z" fill="#ffe8de"/>
+            <!-- Blush -->
+            <ellipse cx="-21" cy="7" rx="8" ry="4.2" fill="#ff6b9d" opacity="0.55"/>
+            <ellipse cx="21" cy="7" rx="8" ry="4.2" fill="#ff6b9d" opacity="0.55"/>
+            <!-- Eyes -->
+            <g id="kaedeEyes">
+              <ellipse cx="-14" cy="-1" rx="7.2" ry="8.2" fill="#4a1942"/>
+              <ellipse cx="-14" cy="0" rx="5.7" ry="6.7" fill="#d63384"/>
+              <circle cx="-16" cy="-3" r="2.6" fill="#ffffff"/>
+              <circle cx="-11" cy="2" r="1.3" fill="#ffffff"/>
+              <ellipse cx="14" cy="-1" rx="7.2" ry="8.2" fill="#4a1942"/>
+              <ellipse cx="14" cy="0" rx="5.7" ry="6.7" fill="#d63384"/>
+              <circle cx="12" cy="-3" r="2.6" fill="#ffffff"/>
+              <circle cx="17" cy="2" r="1.3" fill="#ffffff"/>
+            </g>
+            <!-- Eyebrows -->
+            <path d="M -22 -12 Q -14 -16 -8 -11" stroke="#b58338" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+            <path d="M 8 -11 Q 14 -16 22 -12" stroke="#b58338" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+            <!-- Happy Smile Mouth -->
+            <path id="kaedeMouth" d="M -6.5 13 Q 0 20 6.5 13 Z" fill="#ff758f" stroke="#c9184a" stroke-width="1.5"/>
+            <!-- Unified Front Hair & Side Framing Locks (single seamless shape, flush with head) -->
+            <path d="M -41 -8 C -42 -39, 42 -39, 41 -8 C 41 12, 38 28, 32 36 C 34 18, 34 0, 29 -13 C 23 -19, 16 -9, 9 -19 C 0 -7, -9 -19, -17 -9 C -24 -18, -29 -13, -32 36 C -38 28, -41 12, -41 -8 Z" fill="#f7cf86"/>
+            <!-- Music Note Hairpins -->
+            <g transform="translate(23, -17) rotate(12)">
+              <circle cx="0" cy="4" r="3.2" fill="#ff4d94"/>
+              <path d="M 2 4 L 2 -5 L 7.5 -3" stroke="#ff4d94" stroke-width="2.2" fill="none"/>
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <!-- FOREGROUND PROPS LAYER -->
+      <g id="layerPropsFront"></g>
+    </svg>
+
+    <!-- Interactive Mini Panel -->
+    <div id="miniPanel"></div>
+  </div>
+
+  <!-- Bottom Controls -->
+  <div class="controls">
+    <div class="scene-tabs">
+      <button class="tab-btn active" data-scene="piano" onclick="setScene('piano')">🎹 Пианино</button>
+      <button class="tab-btn" data-scene="mystery" onclick="setScene('mystery')">🔍 Загадки</button>
+      <button class="tab-btn" data-scene="roof" onclick="setScene('roof')">🌌 Крыша</button>
+      <button class="tab-btn" data-scene="love" onclick="setScene('love')">💌 Признание</button>
+    </div>
+    <div class="action-row">
+      <button class="act-btn" onclick="nextDialogue()">💬 Поговорить</button>
+      <button class="act-btn pink" onclick="sweetAction()">💞 Милый момент</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  if (window.Telegram && window.Telegram.WebApp) {
+    try {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    } catch (e) {}
+  }
+
+  let currentScene = 'piano';
+  let lovePercent = 35;
+  let hatOn = true;
+  let dialogueIdx = 0;
+  let foundClues = new Set();
+
+  let audioCtx = null;
+  let isPlayingSong = false;
+  let songTimers = [];
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playNote(freq, duration = 0.7, volume = 0.22) {
+    initAudio();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = 'sine';
+    osc2.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    const subGain = audioCtx.createGain();
+    subGain.gain.setValueAtTime(0.18, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+    osc.connect(gain);
+    osc2.connect(subGain);
+    subGain.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + duration + 0.05);
+    osc2.stop(now + duration + 0.05);
+  }
+
+  const clairDeLuneMelody = [
+    { f: 349.23, d: 0.9, t: 0 },
+    { f: 277.18, d: 0.9, t: 0.65 },
+    { f: 311.13, d: 0.5, t: 1.35 },
+    { f: 277.18, d: 0.5, t: 1.80 },
+    { f: 311.13, d: 0.9, t: 2.25 },
+    { f: 261.63, d: 0.5, t: 2.95 },
+    { f: 277.18, d: 0.5, t: 3.40 },
+    { f: 261.63, d: 0.9, t: 3.85 },
+    { f: 233.08, d: 0.9, t: 4.55 },
+    { f: 261.63, d: 0.5, t: 5.25 },
+    { f: 233.08, d: 0.5, t: 5.70 },
+    { f: 261.63, d: 1.0, t: 6.15 },
+    { f: 207.65, d: 1.1, t: 6.95 },
+    { f: 185.00, d: 1.3, t: 7.80 }
+  ];
+
+  function toggleClairDeLune() {
+    const btn = document.getElementById('btnMusic');
+    if (isPlayingSong) {
+      stopClairDeLune();
+      return;
+    }
+    initAudio();
+    isPlayingSong = true;
+    btn.classList.add('active');
+    btn.textContent = '⏹ Стоп музыка';
+
+    spawnParticle('🎼', 320, 180);
+    addLove(5);
+
+    const scheduleLoop = () => {
+      if (!isPlayingSong) return;
+      clairDeLuneMelody.forEach((n, idx) => {
+        const id = setTimeout(() => {
+          if (!isPlayingSong) return;
+          playNote(n.f, n.d * 1.4, 0.22);
+          spawnParticle(idx % 2 === 0 ? '🎵' : '🎶', 260 + (idx % 5) * 30, 170);
+        }, n.t * 1000);
+        songTimers.push(id);
+      });
+      const loopId = setTimeout(scheduleLoop, 9200);
+      songTimers.push(loopId);
+    };
+    scheduleLoop();
+  }
+
+  function stopClairDeLune() {
+    isPlayingSong = false;
+    songTimers.forEach(clearTimeout);
+    songTimers = [];
+    const btn = document.getElementById('btnMusic');
+    btn.classList.remove('active');
+    btn.textContent = '🎵 Clair de Lune';
+  }
+
+  const scenes = {
+    piano: {
+      dialogues: [
+        { s: "Каэде, твоя музыка всегда успокаивает...", k: "Давай сыграем «Clair de Lune» вместе!" },
+        { s: "Я всё ещё путаюсь в нотах, но рядом с тобой проще.", k: "Не переживай, Шуичи! Я подскажу каждую клавишу!" },
+        { s: "Лунный свет так красиво падает на рояль.", k: "Прямо как в нашей любимой мелодии Дебюсси!" }
+      ],
+      renderBg: () => `
+        <rect width="640" height="460" fill="url(#bgPiano)"/>
+        <path d="M 220 270 L 220 95 A 100 100 0 0 1 420 95 L 420 270 Z" fill="#1b1433" stroke="#8c6bb1" stroke-width="5"/>
+        <circle cx="350" cy="110" r="34" fill="#fff9db"/>
+        <circle cx="350" cy="110" r="65" fill="url(#moonGlow)"/>
+        <line x1="320" y1="5" x2="320" y2="270" stroke="#8c6bb1" stroke-width="4"/>
+        <line x1="220" y1="155" x2="420" y2="155" stroke="#8c6bb1" stroke-width="4"/>
+        <rect x="0" y="345" width="640" height="115" fill="#231633"/>
+        <text x="105" y="120" fill="#ffd6e7" font-size="24" opacity="0.55" class="star-twinkle">♪</text>
+        <text x="515" y="105" fill="#ffd6e7" font-size="28" opacity="0.55" class="star-twinkle">♫</text>
+      `,
+      renderPropsFront: () => `
+        <g transform="translate(320, 345)">
+          <rect x="-85" y="-12" width="170" height="22" rx="6" fill="url(#pianoWood)" stroke="#67597a" stroke-width="2"/>
+          <rect x="-72" y="-6" width="144" height="10" rx="2" fill="#fff"/>
+          <g fill="#1c1926">
+            <rect x="-64" y="-6" width="6.5" height="6"/>
+            <rect x="-48" y="-6" width="6.5" height="6"/>
+            <rect x="-26" y="-6" width="6.5" height="6"/>
+            <rect x="-12" y="-6" width="6.5" height="6"/>
+            <rect x="4" y="-6" width="6.5" height="6"/>
+            <rect x="26" y="-6" width="6.5" height="6"/>
+            <rect x="42" y="-6" width="6.5" height="6"/>
+            <rect x="58" y="-6" width="6.5" height="6"/>
+          </g>
+          <rect x="-28" y="-30" width="56" height="18" rx="3" fill="#fff9db" stroke="#d0bfff" stroke-width="1.5"/>
+          <line x1="-20" y1="-23" x2="20" y2="-23" stroke="#868e96" stroke-width="1.5"/>
+          <line x1="-20" y1="-18" x2="20" y2="-18" stroke="#868e96" stroke-width="1.5"/>
+        </g>
+      `,
+      renderMini: () => `
+        <div class="mini-title">🎹 Нажимай на клавиши, чтобы сыграть дуэтом:</div>
+        <div class="piano-keys">
+          <button class="pkey" onclick="hitKey(261.63, 'До')">До</button>
+          <button class="pkey" onclick="hitKey(277.18, 'Ре♭')">Ре♭</button>
+          <button class="pkey" onclick="hitKey(311.13, 'Ми♭')">Ми♭</button>
+          <button class="pkey" onclick="hitKey(349.23, 'Фа')">Фа</button>
+          <button class="pkey" onclick="hitKey(392.00, 'Соль')">Соль</button>
+          <button class="pkey" onclick="hitKey(415.30, 'Ля♭')">Ля♭</button>
+          <button class="pkey" onclick="hitKey(466.16, 'Си♭')">Си♭</button>
+        </div>
+      `
+    },
+
+    mystery: {
+      dialogues: [
+        { s: "Смотри, Каэде! На полу странная записка и ключ.", k: "Отличная зацепка, детектив Шуичи! Давай проверим!" },
+        { s: "Если сопоставить все улики, тайна раскроется.", k: "Вместе мы разгадаем любую загадку!" },
+        { s: "Кажется, в конверте спрятано чьё-то признание...", k: "Ого! Интересно, от кого оно?" }
+      ],
+      renderBg: () => `
+        <rect width="640" height="460" fill="url(#bgMystery)"/>
+        <rect x="25" y="75" width="115" height="260" rx="6" fill="#182038" stroke="#3b4d7a" stroke-width="3"/>
+        <line x1="25" y1="140" x2="140" y2="140" stroke="#3b4d7a" stroke-width="4"/>
+        <line x1="25" y1="205" x2="140" y2="205" stroke="#3b4d7a" stroke-width="4"/>
+        <line x1="25" y1="270" x2="140" y2="270" stroke="#3b4d7a" stroke-width="4"/>
+        <rect x="38" y="100" width="14" height="38" fill="#5c7cfa"/>
+        <rect x="55" y="105" width="12" height="33" fill="#ff6b9d"/>
+        <rect x="70" y="98" width="16" height="40" fill="#fcc419"/>
+        <rect x="495" y="85" width="120" height="145" rx="8" fill="#2c395c" stroke="#748ffc" stroke-width="3"/>
+        <rect x="510" y="105" width="34" height="28" fill="#fff9db" transform="rotate(-6 510 105)"/>
+        <rect x="560" y="125" width="36" height="30" fill="#ffe3e3" transform="rotate(8 560 125)"/>
+        <line x1="528" y1="120" x2="570" y2="138" stroke="#ff6b6b" stroke-width="2" stroke-dasharray="4,3"/>
+        <rect x="0" y="345" width="640" height="115" fill="#111729"/>
+      `,
+      renderPropsFront: () => `
+        <g transform="translate(320, 305) rotate(-25)">
+          <rect x="-4" y="20" width="8" height="34" rx="4" fill="#8d5b4c"/>
+          <circle cx="0" cy="0" r="22" fill="rgba(165, 216, 255, 0.35)" stroke="#ffd43b" stroke-width="5"/>
+        </g>
+      `,
+      renderMini: () => `
+        <div class="mini-title">🔍 Исследуй улики вместе с Шуичи и Каэде (${foundClues.size}/3):</div>
+        <div class="clue-row">
+          <button class="clue-btn ${foundClues.has(1) ? 'found' : ''}" onclick="inspectClue(1)">🗝️ Старый ключ</button>
+          <button class="clue-btn ${foundClues.has(2) ? 'found' : ''}" onclick="inspectClue(2)">🎼 Ноты Дебюсси</button>
+          <button class="clue-btn ${foundClues.has(3) ? 'found' : ''}" onclick="inspectClue(3)">💌 Розовый конверт</button>
+        </div>
+      `
+    },
+
+    roof: {
+      dialogues: [
+        { s: "На крыше так тихо... Видно каждую звезду.", k: "Загадаем желание на падающую звезду, Шуичи!" },
+        { s: "Я рад, что мы выбрались сюда вдвоём.", k: "Мне с тобой никогда не страшно!" },
+        { s: "Смотри, луна светит прямо для нас.", k: "Это самый волшебный вечер!" }
+      ],
+      renderBg: () => `
+        <rect width="640" height="460" fill="url(#bgRoof)"/>
+        <circle cx="130" cy="105" r="32" fill="#fff9db"/>
+        <circle cx="144" cy="96" r="28" fill="#0d142e"/>
+        <circle cx="240" cy="70" r="2.5" fill="#fff" class="star-twinkle"/>
+        <circle cx="330" cy="55" r="3" fill="#ffd43b" class="star-twinkle"/>
+        <circle cx="450" cy="80" r="2.5" fill="#fff" class="star-twinkle"/>
+        <circle cx="540" cy="120" r="3" fill="#fff" class="star-twinkle"/>
+        <circle cx="290" cy="125" r="2" fill="#a5d8ff" class="star-twinkle"/>
+        <rect x="0" y="345" width="640" height="115" fill="#1e1b33"/>
+        <line x1="0" y1="295" x2="640" y2="295" stroke="#5c6784" stroke-width="4"/>
+        <line x1="0" y1="318" x2="640" y2="318" stroke="#5c6784" stroke-width="3"/>
+      `,
+      renderPropsFront: () => ``,
+      renderMini: () => `
+        <div class="mini-title">🌌 Ночное небо над академией:</div>
+        <div class="clue-row">
+          <button class="clue-btn" onclick="makeWish()">🌠 Загадать желание</button>
+          <button class="clue-btn" onclick="holdHands()">🤝 Взяться за руки</button>
+        </div>
+      `
+    },
+
+    love: {
+      dialogues: [
+        { s: "Каэде... Ты стала для меня самым дорогим человеком. Я люблю тебя!", k: "Шуичи! Я тоже тебя люблю, всем сердцем!" },
+        { s: "Я всегда буду рядом и буду поддерживать тебя.", k: "А я буду играть для тебя самую нежную музыку!" },
+        { s: "Наш детективный и музыкальный дуэт — навсегда.", k: "Саймацу навсегда! 💖" }
+      ],
+      renderBg: () => `
+        <rect width="640" height="460" fill="url(#bgLove)"/>
+        <path d="M 320 275 C 210 200, 180 110, 255 85 C 295 72, 320 105, 320 120 C 320 105, 345 72, 385 85 C 460 110, 430 200, 320 275 Z" fill="rgba(255, 255, 255, 0.35)"/>
+        <ellipse cx="110" cy="120" rx="8" ry="5" fill="#fff0f6" transform="rotate(25 110 120)"/>
+        <ellipse cx="520" cy="140" rx="9" ry="5" fill="#fff0f6" transform="rotate(-20 520 140)"/>
+        <ellipse cx="190" cy="80" rx="7" ry="4" fill="#fff0f6" transform="rotate(40 190 80)"/>
+        <ellipse cx="460" cy="90" rx="8" ry="4" fill="#fff0f6" transform="rotate(-35 460 90)"/>
+        <rect x="0" y="345" width="640" height="115" fill="#f783ac"/>
+      `,
+      renderPropsFront: () => `
+        <g transform="translate(320, 165) scale(1.15)" class="star-twinkle">
+          <path d="M 0 18 C -22 2, -28 -16, -13 -22 C -5 -25, 0 -17, 0 -14 C 0 -17, 5 -25, 13 -22 C 28 -16, 22 2, 0 18 Z" fill="#ff2a70" stroke="#fff" stroke-width="2"/>
+        </g>
+      `,
+      renderMini: () => `
+        <div class="mini-title">💌 Финал: Признание в любви!</div>
+        <div class="clue-row">
+          <button class="clue-btn" style="background:rgba(255,42,112,0.45);border-color:#fff;" onclick="confessLove()">💖 Признаться в любви</button>
+          <button class="clue-btn" style="background:rgba(255,42,112,0.45);border-color:#fff;" onclick="sendHearts()">🌸 Салют из сердечек</button>
+        </div>
+      `
+    }
+  };
+
+  function setScene(sceneKey) {
+    currentScene = sceneKey;
+    dialogueIdx = 0;
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.scene === sceneKey);
+    });
+
+    const sc = scenes[sceneKey];
+    document.getElementById('layerBg').innerHTML = sc.renderBg();
+    document.getElementById('layerPropsFront').innerHTML = sc.renderPropsFront();
+    document.getElementById('miniPanel').innerHTML = sc.renderMini();
+
+    const shuichi = document.getElementById('charShuichi');
+    const kaede = document.getElementById('charKaede');
+    if (sceneKey === 'love') {
+      // Minimal distance right next to each other
+      shuichi.setAttribute('transform', 'translate(262, 250) scale(1.38)');
+      kaede.setAttribute('transform', 'translate(378, 250) scale(1.38)');
+      document.getElementById('shuichiBlushL').setAttribute('opacity', '0.85');
+      document.getElementById('shuichiBlushR').setAttribute('opacity', '0.85');
+      addLove(15);
+    } else {
+      shuichi.setAttribute('transform', 'translate(195, 250) scale(1.38)');
+      kaede.setAttribute('transform', 'translate(445, 250) scale(1.38)');
+      document.getElementById('shuichiBlushL').setAttribute('opacity', '0.45');
+      document.getElementById('shuichiBlushR').setAttribute('opacity', '0.45');
+    }
+
+    updateDialogueText();
+  }
+
+  function updateDialogueText() {
+    const list = scenes[currentScene].dialogues;
+    const item = list[dialogueIdx % list.length];
+    document.getElementById('textShuichi').textContent = item.s;
+    document.getElementById('textKaede').textContent = item.k;
+  }
+
+  function nextDialogue() {
+    dialogueIdx++;
+    updateDialogueText();
+    addLove(4);
+    spawnParticle('💬', 320, 150);
+  }
+
+  function sweetAction() {
+    addLove(8);
+    spawnParticle('💖', 240, 200);
+    spawnParticle('💕', 400, 200);
+    document.getElementById('shuichiBlushL').setAttribute('opacity', '0.9');
+    document.getElementById('shuichiBlushR').setAttribute('opacity', '0.9');
+    if (lovePercent >= 100 && currentScene !== 'love') {
+      setScene('love');
+    }
+  }
+
+  function toggleHat() {
+    hatOn = !hatOn;
+    const cap = document.getElementById('shuichiCap');
+    const ahoge = document.getElementById('shuichiAhoge');
+    const btn = document.getElementById('btnHat');
+    cap.style.display = hatOn ? 'block' : 'none';
+    ahoge.style.display = hatOn ? 'none' : 'block';
+    btn.classList.toggle('active', hatOn);
+    btn.textContent = hatOn ? '🧢 Кепка: ВКЛ' : '🧢 Кепка: ВЫКЛ';
+    document.getElementById('textShuichi').textContent = hatOn
+      ? "В кепке мне чуть спокойнее..."
+      : "Без кепки немного непривычно, но ради тебя — хорошо!";
+    spawnParticle('✨', currentScene === 'love' ? 262 : 195, 185);
+  }
+
+  function pokeShuichi() {
+    addLove(5);
+    document.getElementById('shuichiBlushL').setAttribute('opacity', '0.9');
+    document.getElementById('shuichiBlushR').setAttribute('opacity', '0.9');
+    document.getElementById('textShuichi').textContent = "А?! К-Каэде, ты чего?..";
+    spawnParticle('💙', currentScene === 'love' ? 262 : 195, 190);
+  }
+
+  function pokeKaede() {
+    addLove(5);
+    document.getElementById('textKaede').textContent = "Хехе, я всегда верю в тебя, Шуичи!";
+    spawnParticle('💗', currentScene === 'love' ? 378 : 445, 190);
+  }
+
+  function hitKey(freq, name) {
+    playNote(freq, 0.8, 0.25);
+    addLove(3);
+    spawnParticle('🎵', 320, 250);
+    document.getElementById('textKaede').textContent = `Нота ${name}! У нас отлично получается!`;
+  }
+
+  function inspectClue(id) {
+    foundClues.add(id);
+    addLove(7);
+    playNote(523.25, 0.4, 0.18);
+    spawnParticle('🔎', 320, 230);
+    if (id === 1) {
+      document.getElementById('textShuichi').textContent = "Это ключ от музыкального класса!";
+    } else if (id === 2) {
+      document.getElementById('textKaede').textContent = "Смотри, здесь подписано: «Для дуэта Шуичи и Каэде»!";
+    } else {
+      document.getElementById('textShuichi').textContent = "В розовом конверте приглашение на крышу под звёздами...";
+    }
+    setScene('mystery');
+    if (foundClues.size === 3) {
+      document.getElementById('textKaede').textContent = "Все улики собраны! Пойдём на крышу или к признанию!";
+    }
+  }
+
+  function makeWish() {
+    addLove(10);
+    playNote(659.25, 0.9, 0.2);
+    spawnParticle('🌠', 320, 120);
+    document.getElementById('textKaede').textContent = "Я загадала, чтобы мы всегда были вместе!";
+  }
+
+  function holdHands() {
+    addLove(12);
+    spawnParticle('💞', 320, 240);
+    document.getElementById('textShuichi').textContent = "Твоя рука такая тёплая, Каэде...";
+  }
+
+  function confessLove() {
+    lovePercent = 100;
+    updateLoveBar();
+    document.getElementById('textShuichi').textContent = "Каэде, я люблю тебя! Будь со мной всегда!";
+    document.getElementById('textKaede').textContent = "Я тоже тебя люблю, Шуичи! Это лучшая мелодия в моей жизни!";
+    sendHearts();
+    if (!isPlayingSong) {
+      toggleClairDeLune();
+    }
+  }
+
+  function sendHearts() {
+    const emojis = ['💖', '💕', '🌸', '✨', '💗'];
+    for (let i = 0; i < 8; i++) {
+      setTimeout(() => {
+        const x = 120 + Math.random() * 400;
+        const y = 160 + Math.random() * 140;
+        spawnParticle(emojis[i % emojis.length], x, y);
+      }, i * 110);
+    }
+  }
+
+  function addLove(amount) {
+    lovePercent = Math.min(100, lovePercent + amount);
+    updateLoveBar();
+  }
+
+  function updateLoveBar() {
+    document.getElementById('loveFill').style.width = lovePercent + '%';
+    document.getElementById('lovePct').textContent = lovePercent + '%';
+  }
+
+  function spawnParticle(emoji, x, y) {
+    const stage = document.getElementById('stageWrap');
+    const el = document.createElement('div');
+    el.className = 'particle';
+    el.textContent = emoji;
+    el.style.left = (x / 640 * 100) + '%';
+    el.style.top = (y / 460 * 100) + '%';
+    stage.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  }
+
+  document.getElementById('shuichiAhoge').style.display = 'none';
+  setScene('piano');
+</script>
+</body>
+</html>
